@@ -4,9 +4,13 @@ Vídeos verticais (Reels/TikTok) em **português do Brasil**, feitos com **Remot
 O dono do projeto **não programa**: Claude escreve todo o código e explica em linguagem simples o que ele precisa fazer.
 Marca: **Imperial 040** (clube de carros). Logo em `public/brand/logo.png` (original em `public/brand/logo-original.pdf`).
 
+## Série "Regras Imperial 040" — LEIA ANTES DE FAZER UM VÍDEO DA SÉRIE
+O vídeo 01 (`src/videos/regras-01-estrada/`) é o **modelo aprovado**. Todo vídeo novo da série copia essa pasta e segue
+**exatamente** o padrão em **[SERIE-REGRAS.md](SERIE-REGRAS.md)** (roteiro, voz do ElevenLabs, câmeras, componentes, conferência).
+
 ## Formato
 - 1080x1920, 30 fps, MP4 H.264 `yuv420p` / bt709 (já configurado em `remotion.config.ts` e `scripts/render.mjs`).
-- ~60 s por vídeo.
+- ~60 s por vídeo (Stories: **no máximo 60 s**).
 - Textos importantes **sempre dentro de `SAFE`** (`src/brand/theme.ts`): nada no topo (260 px), no rodapé (440 px) nem na coluna direita (170 px) onde ficam os botões do Instagram/TikTok. Confira com `npm run still -- <Composicao> <quadro> --safe`.
 
 ## Regras de estilo (não quebrar)
@@ -17,6 +21,7 @@ Marca: **Imperial 040** (clube de carros). Logo em `public/brand/logo.png` (orig
 - **Cores com significado** (nunca usar para decoração):
   - Verde-limão `#B5E01A` = **certo**.
   - Vermelho `#FF5038` = **errado**.
+  - Âmbar `COLORS.hazard` = **só** o pisca-alerta piscando (`<HazardLights>`), nunca decoração.
 - Carro certo = linhas brancas + traçado em faixa **verde** no chão. Carro errado = **vermelho translúcido** (`variant="wrong"`) + traçado **vermelho**.
 - Pista: bordas cinza-claro, zebras, pilhas de pneus, muretas, placas e árvores low-poly — tudo em linhas (`<TrackScene/>`).
 - Todas as cores, tamanhos e margens vêm de `src/brand/theme.ts`. Não escreva cores soltas nos componentes.
@@ -58,7 +63,7 @@ scripts/                 stills, render, transcrever (Whisper), setup-whisper, p
 ## Fluxo de trabalho de cada vídeo
 1. Conferir arquivos em `public/videos/<pasta>/` e mostrar **roteiro + lista de cenas**. Esperar OK.
    - Faltou `carro.glb` → usar o hatch padrão estilo Gol G5/G6 (`model={{type:'hatch'}}`, já é o padrão do `<Car>`). Avisar.
-   - Faltou `narracao.mp3` → escrever o roteiro e usar `estimateCaptions()` (tempos estimados). Avisar.
+   - Faltou `narracao.mp3` → gerar no **ElevenLabs** (Chrome do dono, conta logada; voz e ajustes em `SERIE-REGRAS.md`) depois do roteiro aprovado. Até lá, `estimateCaptions()` (tempos estimados).
    - Faltou logo → `<BrandFooter useLogo={false} />` (marca em texto). Avisar.
 2. Fazer **3 imagens paradas** (de cima, atrás, lateral) com `npm run still`, analisar as imagens, corrigir defeitos e mostrar. Esperar OK.
 3. Montar o vídeo completo e abrir a prévia no Remotion Studio (`npm run studio`).
@@ -85,3 +90,4 @@ Blender 5.3 instalado em `C:\Program Files\Blender Foundation\Blender 5.3\blende
 - `npm run render -- <Composicao> [saida.mp4]` — vídeo final
 - `npm run transcrever -- <pasta>` — legenda com tempos por palavra
 - `npm run typecheck` — confere o código
+- `npx esbuild scripts/checar-carros.ts --bundle --platform=node --outfile=out/check.cjs --log-level=error && node out/check.cjs` — confere se algum carro encosta em outro
