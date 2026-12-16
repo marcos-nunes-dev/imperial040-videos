@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import {LineSegments2} from 'three/examples/jsm/lines/LineSegments2.js';
 import {LineSegmentsGeometry} from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import {LineMaterial} from 'three/examples/jsm/lines/LineMaterial.js';
+import {mergeVertices} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {COLORS, VIDEO} from '../../brand/theme';
 
 export type LineStyle = {
@@ -77,6 +78,61 @@ export const edgesOf = (geometry: THREE.BufferGeometry, thresholdDeg: number) =>
   return g;
 };
 
+// ───────── Silhueta (contorno) ─────────
+// Desenha as faces de TRÁS da peça, empurradas para fora em espaço de tela:
+// sobra uma borda de largura constante (px) só no contorno do objeto.
+const silMatCache = new Map<string, THREE.ShaderMaterial>();
+export const silhouetteMaterial = ({color = COLORS.line, width = 2, opacity = 1}: LineStyle) => {
+  const key = `${color}|${width}|${opacity}`;
+  let m = silMatCache.get(key);
+  if (!m) {
+    m = new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: {value: new THREE.Color(color)},
+        uOpacity: {value: opacity},
+        uWidth: {value: width},
+        uRes: {value: new THREE.Vector2(VIDEO.width, VIDEO.height)},
+      },
+      vertexShader: `
+        uniform float uWidth; uniform vec2 uRes;
+        void main() {
+          vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          vec3 nView = normalize(normalMatrix * normal);
+          vec2 dir = (projectionMatrix * vec4(nView, 0.0)).xy;
+          float len = length(dir);
+          if (len > 1e-5) dir /= len;
+          clip.xy += dir * (uWidth / uRes) * 2.0 * clip.w;
+          gl_Position = clip;
+        }`,
+      fragmentShader: `
+        uniform vec3 uColor; uniform float uOpacity;
+        void main() { gl_FragColor = vec4(uColor, uOpacity); }`,
+      side: THREE.BackSide,
+      transparent: opacity < 1,
+      polygonOffset: true,
+      polygonOffsetFactor: 4,
+      polygonOffsetUnits: 8,
+    });
+    silMatCache.set(key, m);
+  }
+  return m;
+};
+
+const hullCache = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+/** Geometria com normais suaves (vértices soldados) para a silhueta não abrir nas quinas. */
+export const hullOf = (geometry: THREE.BufferGeometry) => {
+  let h = hullCache.get(geometry);
+  if (!h) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', geometry.getAttribute('position').clone());
+    if (geometry.index) g.setIndex(geometry.index.clone());
+    h = mergeVertices(g, 1e-4);
+    h.computeVertexNormals();
+    hullCache.set(geometry, h);
+  }
+  return h;
+};
+
 export type OutlinedProps = {
   geometry: THREE.BufferGeometry;
   threshold?: number;
@@ -88,6 +144,8 @@ export type OutlinedProps = {
   rotation?: [number, number, number];
   scale?: number | [number, number, number];
   renderOrder?: number;
+  /** Desenha também o contorno (silhueta). Use em peças arredondadas (carro, pneus). */
+  silhouette?: boolean;
 };
 
 export const Outlined: React.FC<OutlinedProps> = ({
@@ -100,6 +158,7 @@ export const Outlined: React.FC<OutlinedProps> = ({
   rotation,
   scale,
   renderOrder,
+  silhouette = false,
 }) => {
   const lines = useMemo(() => {
     const l = new LineSegments2(edgesOf(geometry, threshold), lineMaterial(line));
@@ -110,6 +169,7 @@ export const Outlined: React.FC<OutlinedProps> = ({
   return (
     <group position={position} rotation={rotation} scale={scale}>
       {fill ? <mesh geometry={geometry} material={fillMaterial(fill, fillOpacity)} renderOrder={renderOrder} /> : null}
+      {silhouette ? <mesh geometry={hullOf(geometry)} material={silhouetteMaterial(line)} renderOrder={renderOrder} /> : null}
       <primitive object={lines} renderOrder={(renderOrder ?? 0) + 1} />
     </group>
   );

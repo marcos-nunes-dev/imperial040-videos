@@ -49,7 +49,7 @@ export const LAYOUT = {
 
 // Ângulo (graus) acima do qual uma aresta é desenhada. Maior = menos linhas.
 export const EDGE_THRESHOLD = {
-  car: 22,
+  car: 26,
   scenery: 30,
   tires: 40,
 } as const;

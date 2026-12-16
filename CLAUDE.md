@@ -12,6 +12,7 @@ Marca: **Imperial 040** (clube de carros). Logo em `public/brand/logo.png` (orig
 ## Regras de estilo (não quebrar)
 - **Desenho técnico 3D em linhas, sem fotorrealismo.** Nada de luz, sombra, textura ou material realista.
 - **Fundo** `#0D0D0D` + grunge sutil + carimbos automotivos quase invisíveis (`<Background/>` + `<GrainOverlay/>`).
+- **Carro padrão**: hatch estilo **Gol G5/G6** modelado em código (`src/components/3d/cars/hatchG5.ts`), medidas reais, **sem logotipo**. O desenho do carro = **silhueta** (`silhouette` no `<Outlined/>`, contorno de largura constante) + **linhas de estilo exatas** traçadas na superfície (vinco lateral, cintura, colunas, portas, faróis...). Não depender de vincos por ângulo em superfícies curvas (gera tracinhos soltos). Conferir qualquer carro novo na composição **`Vitrine`** (gira 360°): `npm run still -- Vitrine 0 38 90 150`.
 - **Carro e cenário só com arestas brancas finas**: sempre via `<Outlined/>` (EdgesGeometry com ângulo limite + faces na cor do fundo para esconder linhas de trás). Ajuste o ângulo em `EDGE_THRESHOLD` para não poluir. Linhas via `LineSegments2` (suaves, sem serrilhado). Nunca use `THREE.LineBasicMaterial` (linha de 1 px treme).
 - **Cores com significado** (nunca usar para decoração):
   - Verde-limão `#B5E01A` = **certo**.
@@ -43,10 +44,11 @@ public/brand/            logo
 public/videos/<pasta>/   narracao.mp3, carro.glb (arquivos de cada vídeo)
 src/brand/               theme.ts (cores, tamanhos, áreas seguras), fonts.ts
 src/lib/                 track.ts (pista/traçados), drive.ts (movimento do carro), camera.ts, captions.ts
-src/components/3d/       Outlined, Car, Track, Markers, Scene3D
+src/components/3d/       Outlined, Car, Track, Markers, Scene3D, cars/hatchG5.ts (Gol G5/G6)
 src/components/2d/       Background, Texts (Title/StepBadge/Stamp), Overlays (Callout/Subtitles/BrandFooter/DrivePanel/SafeAreaGuide)
 src/videos/<pasta>/      roteiro.ts (texto, pista, traçados, velocidades, câmeras, tempos) + Video.tsx (montagem) + captions.json
 src/videos/demo-setup/   exemplo de referência com TODAS as peças (copie para começar um vídeo novo)
+src/videos/vitrine/      carro girando 360° para conferir modelos
 src/Root.tsx             registra cada vídeo como <Composition>
 scripts/                 stills, render, transcrever (Whisper), setup-whisper, preparar-carro.py (Blender), logo-from-pdf.py
 ```
@@ -55,7 +57,7 @@ scripts/                 stills, render, transcrever (Whisper), setup-whisper, p
 
 ## Fluxo de trabalho de cada vídeo
 1. Conferir arquivos em `public/videos/<pasta>/` e mostrar **roteiro + lista de cenas**. Esperar OK.
-   - Faltou `carro.glb` → hatch simplificado provisório (`model={{type:'placeholder'}}`). Avisar.
+   - Faltou `carro.glb` → usar o hatch padrão estilo Gol G5/G6 (`model={{type:'hatch'}}`, já é o padrão do `<Car>`). Avisar.
    - Faltou `narracao.mp3` → escrever o roteiro e usar `estimateCaptions()` (tempos estimados). Avisar.
    - Faltou logo → `<BrandFooter useLogo={false} />` (marca em texto). Avisar.
 2. Fazer **3 imagens paradas** (de cima, atrás, lateral) com `npm run still`, analisar as imagens, corrigir defeitos e mostrar. Esperar OK.

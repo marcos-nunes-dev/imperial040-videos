@@ -1,4 +1,5 @@
-// Carro em linhas. Usa public/videos/<pasta>/carro.glb se existir; senão um hatch simplificado PROVISÓRIO.
+// Carro em linhas. Padrão: hatch estilo Gol G5/G6 modelado em código (cars/hatchG5.ts).
+// Também aceita um carro.glb (model={{type:'glb', src}}) ou a caixa simples de teste ('placeholder').
 // Coordenadas locais: +Z = frente, +X = esquerda, +Y = cima, chão em y = 0.
 import React, {useEffect, useMemo, useState} from 'react';
 import * as THREE from 'three';
@@ -6,11 +7,15 @@ import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {continueRender, delayRender} from 'remotion';
 import {COLORS, EDGE_THRESHOLD, LINE} from '../../brand/theme';
 import type {CarPose} from '../../lib/drive';
-import {Outlined, Polyline, type LineStyle} from './Outlined';
+import {Outlined, Polyline, fillMaterial, type LineStyle} from './Outlined';
+import {buildHatchG5, rimDetails} from './cars/hatchG5';
 
 export type CarVariant = 'right' | 'wrong';
 
 export type CarModel =
+  /** Hatch estilo Gol G5/G6 modelado em código (padrão). */
+  | {type: 'hatch'}
+  /** Caixa simples (só para testes rápidos). */
   | {type: 'placeholder'}
   | {
       type: 'glb';
@@ -202,6 +207,53 @@ const PlaceholderHatch: React.FC<{pose: CarPose; variant: CarVariant}> = ({pose,
   );
 };
 
+
+// ───────────── Hatch estilo Gol G5/G6 ─────────────
+const HatchG5: React.FC<{pose: CarPose; variant: CarVariant}> = ({pose, variant}) => {
+  const g = useMemo(() => buildHatchG5(), []);
+  const v = VARIANT[variant];
+  const w = v.line.width ?? 2;
+  return (
+    <>
+      <group position={[0, 0.45, 0]} rotation={[pose.pitch, 0, pose.roll]}>
+        <group position={[0, -0.45, 0]}>
+          {/* ângulo alto: só quinas vivas; o resto do desenho vem do contorno + linhas de estilo */}
+          <Outlined geometry={g.body} threshold={88} line={v.line} fill={v.fill} fillOpacity={v.fillOpacity} silhouette />
+          <Outlined geometry={g.cabin} threshold={88} line={v.line} fill={v.fill} fillOpacity={v.fillOpacity} silhouette />
+          {g.mirrors.map((m, i) => (
+            <group key={i} position={m.position} scale={[m.side, 1, 1]}>
+              <Outlined geometry={g.mirror} threshold={40} line={v.line} fill={v.fill} fillOpacity={v.fillOpacity} silhouette />
+            </group>
+          ))}
+          {g.details.map((d, i) => (
+            <Polyline key={i} points={d.points} closed={d.closed} line={{...v.line, width: w * (d.weight ?? 0.85)}} />
+          ))}
+        </group>
+      </group>
+      {g.wheels.map((wh, i) => (
+        <group key={i} position={[wh.x, g.wheelR, wh.z]} rotation={[0, wh.front ? pose.steer : 0, 0]}>
+          <group rotation={[pose.wheelSpin, 0, 0]}>
+            <Outlined geometry={g.tire} threshold={28} line={v.line} fill={v.fill} fillOpacity={v.fillOpacity} silhouette />
+            <mesh geometry={g.rimDisc} position={[Math.sign(wh.x) * 0.06, 0, 0]} material={fillMaterial(v.fill, v.fillOpacity)} />
+            {rimDetailsFor(Math.sign(wh.x)).map((d, k) => (
+              <Polyline key={k} points={d.points} closed={d.closed} line={{...v.line, width: w * (d.weight ?? 0.8)}} />
+            ))}
+          </group>
+        </group>
+      ))}
+    </>
+  );
+};
+const rimCache = new Map<number, ReturnType<typeof rimDetails>>();
+const rimDetailsFor = (sign: number) => {
+  let r = rimCache.get(sign);
+  if (!r) {
+    r = rimDetails(sign);
+    rimCache.set(sign, r);
+  }
+  return r;
+};
+
 // ───────────── Modelo .glb ─────────────
 type GlbParts = {body: THREE.BufferGeometry[]; wheels: {geometry: THREE.BufferGeometry; center: THREE.Vector3}[]};
 const glbCache = new Map<string, GlbParts>();
@@ -282,9 +334,15 @@ const GlbCar: React.FC<{pose: CarPose; variant: CarVariant; model: Extract<CarMo
 export const Car: React.FC<{pose: CarPose; variant?: CarVariant; model?: CarModel; opacity?: number}> = ({
   pose,
   variant = 'right',
-  model = {type: 'placeholder'},
+  model = {type: 'hatch'},
 }) => (
   <group position={pose.position} rotation={[0, pose.yaw, 0]}>
-    {model.type === 'glb' ? <GlbCar pose={pose} variant={variant} model={model} /> : <PlaceholderHatch pose={pose} variant={variant} />}
+    {model.type === 'glb' ? (
+      <GlbCar pose={pose} variant={variant} model={model} />
+    ) : model.type === 'placeholder' ? (
+      <PlaceholderHatch pose={pose} variant={variant} />
+    ) : (
+      <HatchG5 pose={pose} variant={variant} />
+    )}
   </group>
 );
