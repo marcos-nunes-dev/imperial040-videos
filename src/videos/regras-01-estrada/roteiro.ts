@@ -11,12 +11,12 @@ import {VIDEO} from '../../brand/theme';
 export const META = {id: 'Regras01Estrada', slug: 'regras-01-estrada'};
 
 export const NARRACAO =
-  'Gravar o comboio na estrada fica top, mas um vacilo e o rolê acaba em acidente. ' +
+  'Gravar o comboio fica top, mas um vacilo e o rolê acaba em acidente. ' +
   'Regras Imperial 040, vídeo 1: gravação em estrada. ' +
   'Primeiro: comboio na faixa da direita, um atrás do outro. Só em pista dupla e dentro do limite. ' +
-  'Segundo: o primeiro carro grava, com o carona filmando ou o celular no suporte, mirando a faixa da esquerda. Pronto? Avisa no rádio. ' +
+  'Segundo: o primeiro carro grava, com o carona filmando ou o celular no suporte, mirando a faixa da esquerda. Pronto? Pisca o alerta e desliga. ' +
   'Terceiro: os outros passam pela esquerda, um de cada vez, na ordem da fila. ' +
-  'Tá emocionado? Segura. Não acelera nem sai cortando: todo mundo está de olho no vídeo, e um descontrole vira acidente. ' +
+  'Tá emocionado? Segura. Espera sua vez e não corta quem tá indo pra gravação: todo mundo está de olho no vídeo, e um descontrole vira acidente. ' +
   'E quem dirige o carro que grava: olho na pista, é fácil perder o traçado. ' +
   'Quarto: passou? Volta pra direita na frente, sem frear do nada. Quem gravou vai pro fim da fila e o novo primeiro assume. ' +
   'Manda pra aquele amigo emocionado do comboio.';
@@ -29,7 +29,7 @@ export const T = (word: string, occurrence = 1) => wordFrame(CAPTIONS, word, occ
 /** Quadro em que a palavra é falada. */
 export const F = (word: string, occurrence = 1) => wordFrame(CAPTIONS, word, occurrence);
 
-export const DURATION_FRAMES = Math.ceil(((CAPTIONS[CAPTIONS.length - 1].endMs + 1800) / 1000) * VIDEO.fps);
+export const DURATION_FRAMES = Math.ceil(((CAPTIONS[CAPTIONS.length - 1].endMs + 1400) / 1000) * VIDEO.fps);
 
 // ───────── Estrada: pista dupla longa com curvas suaves ─────────
 export const ROAD = buildTrack({
@@ -86,13 +86,17 @@ const GAP = 15;
 const tPass = T('passam') - 0.6;
 
 export const MAIN = ['A', 'B', 'C', 'D'] as const;
+export const WRONG_GROUP = ['W1', 'W2', 'W3', 'RED'];
 
-// ───────── Grupo do ERRADO 1 ("emocionado" cortando) — 550 m à frente ─────────
+// ───────── Grupo do ERRADO 1 ("emocionado" furando a fila) — 550 m à frente ─────────
 const W0 = A0 + 550;
 const tEmo = T('emocionado');
+const RED_V = 112;
+const RED_HOLD = 4.3;
+const RED_RET = 8.6;
 // ───────── Grupo do ERRADO 2 (quem grava perde o traçado) — 950 m à frente ─────────
 const F0 = A0 + 950;
-const tOlho = T('olho');
+const tOlho = T('olho', 2);
 
 export const CARS: Record<string, LaneDriveDef> = {
   A: {track: ROAD, startS: A0, speed: [{t: 0, kmh: CRUISE}], lane: [{t: 0, lateral: R}]},
@@ -100,52 +104,50 @@ export const CARS: Record<string, LaneDriveDef> = {
   C: passer(A0 - 2 * GAP, -2 * GAP, 2 * GAP, tPass + 1.2),
   D: passer(A0 - 3 * GAP, -3 * GAP, GAP, tPass + 2.4),
 
-  // Errado 1: W1 grava, W2/W3 passando pela esquerda, RED vem acelerando e corta todo mundo
-  W1: {
-    track: ROAD,
-    startS: W0,
-    speed: [
-      {t: 0, kmh: CRUISE},
-      {t: tEmo + 4.8, kmh: CRUISE},
-      {t: tEmo + 5.6, kmh: 64}, // susto: tem que frear
-      {t: tEmo + 8.4, kmh: CRUISE},
-    ],
-    lane: [{t: 0, lateral: R}],
-  },
-  W2: {
-    track: ROAD,
-    startS: W0 + 6,
-    speed: [
-      {t: 0, kmh: CRUISE},
-      {t: tEmo - 1.1, kmh: CRUISE},
-      {t: tEmo + 0.4, kmh: 88},
-    ],
-    lane: [{t: 0, lateral: L}],
-  },
+  // Errado 1: W1 grava; a fila atrás (W2, W3, RED) deveria passar nessa ordem.
+  // RED (o "emocionado") sai antes da vez, fura o W3 — que já ia sair e leva um susto —
+  // e cola no W2 para chegar primeiro na gravação: a ordem da fila se desfaz.
+  W1: {track: ROAD, startS: W0, speed: [{t: 0, kmh: CRUISE}], lane: [{t: 0, lateral: R}]},
+  W2: passer(W0 - GAP, -GAP, 3 * GAP, tEmo - 2.2),
   W3: {
     track: ROAD,
-    startS: W0 - 24,
+    startS: W0 - 2 * GAP,
     speed: [
       {t: 0, kmh: CRUISE},
-      {t: tEmo - 1.1, kmh: CRUISE},
-      {t: tEmo + 0.4, kmh: 88},
-    ],
-    lane: [{t: 0, lateral: L}],
-  },
-  RED: {
-    track: ROAD,
-    startS: W0 - 52,
-    speed: [
-      {t: 0, kmh: CRUISE},
-      {t: tEmo, kmh: CRUISE},
-      {t: tEmo + 1.4, kmh: 130},
+      {t: tEmo + 0.9, kmh: CRUISE},
+      {t: tEmo + 1.7, kmh: 75}, // susto: freia
+      {t: tEmo + 4.5, kmh: 75},
+      {t: tEmo + 6.0, kmh: PASS},
+      {t: tEmo + 9.2, kmh: PASS},
+      {t: tEmo + 10.7, kmh: CRUISE},
     ],
     lane: [
       {t: 0, lateral: R},
-      {t: tEmo + 3.45, lateral: R},
-      {t: tEmo + 4.05, lateral: L}, // corta pra esquerda logo na frente do W3
-      {t: tEmo + 4.5, lateral: L},
-      {t: tEmo + 5.1, lateral: R}, // volta cortando na frente de quem grava
+      {t: tEmo + 0.5, lateral: R},
+      {t: tEmo + 1.1, lateral: -0.7}, // ia sair pra esquerda (era a vez dele)...
+      {t: tEmo + 1.9, lateral: R}, // ...e volta assustado
+      {t: tEmo + 5.0, lateral: R},
+      {t: tEmo + 6.6, lateral: L}, // só depois consegue passar
+    ],
+  },
+  RED: {
+    track: ROAD,
+    startS: W0 - 3 * GAP,
+    speed: [
+      {t: 0, kmh: CRUISE},
+      {t: tEmo - 0.4, kmh: CRUISE},
+      {t: tEmo + 1.0, kmh: RED_V}, // acelera fora da vez
+      {t: tEmo + RED_HOLD, kmh: RED_V},
+      {t: tEmo + RED_HOLD + 0.9, kmh: 93}, // cola na traseira do W2
+      {t: tEmo + RED_RET + 0.6, kmh: 93},
+      {t: tEmo + RED_RET + 1.8, kmh: CRUISE},
+    ],
+    lane: [
+      {t: 0, lateral: R},
+      {t: tEmo - 0.1, lateral: R},
+      {t: tEmo + 0.9, lateral: L}, // sai da fila antes da vez
+      {t: tEmo + RED_RET, lateral: L},
+      {t: tEmo + RED_RET + 1.2, lateral: R},
     ],
   },
 
@@ -198,11 +200,24 @@ export const SHOTS: Shot[] = [
   {from: F('mirando'), type: 'top', follow: 'A', offset: [1.5, -1.5], height: 30},
   {from: F('Terceiro'), type: 'chase', followMany: [...MAIN], distance: 120, height: 82, lookAhead: -3, fov: 27},
   {from: F('um', 3), type: 'chase', follow: 'D', distance: 16, height: 6, lookAhead: 3},
-  {from: F('Tá'), type: 'top', follow: 'W1', offset: [0, -6], height: 46, blend: 1},
-  {from: F('acelera'), type: 'side', follow: 'W1', side: -1, distance: 24, height: 2.5, fov: 34},
+  {from: F('Tá'), type: 'chase', followMany: WRONG_GROUP, distance: 120, height: 82, lookAhead: -10, fov: 27, blend: 1},
+  {from: F('Espera'), type: 'chase', follow: 'RED', distance: 14, height: 6, lookAhead: 3},
+  {from: F('todo'), type: 'chase', followMany: WRONG_GROUP, distance: 120, height: 82, lookAhead: -9, fov: 29},
   {from: F('dirige') - f(0.4), type: 'chase', follow: 'F1', distance: 11, height: 3.4, blend: 1},
-  {from: F('olho'), type: 'top', follow: 'F1', offset: [1, 2], height: 24},
+  {from: F('olho', 2), type: 'top', follow: 'F1', offset: [1, 2], height: 24},
   {from: F('Quarto'), type: 'chase', followMany: [...MAIN], distance: 120, height: 82, lookAhead: -3, fov: 27, blend: 1},
   {from: F('Quem', 2), type: 'chase', follow: 'A', distance: 15, height: 6, lookAhead: 3},
   {from: F('Manda'), type: 'chase', follow: 'A', distance: 15, height: 6, lookAhead: 3, drift: -2.5},
 ];
+
+/** Pisca-alerta ligado? (quem grava liga para avisar que a fila pode passar) */
+export const hazardOn = (id: string, t: number): boolean => {
+  // Alerta é só um AVISO rápido: pisca uns 2 s e desliga.
+  const quick = (t0: number) => t >= t0 && t < t0 + 2.2;
+  if (id === 'A') return quick(T('alerta'));
+  if (id === 'B') return quick(T('assume'));
+  if (id === 'W1') return quick(T('Tá') - 2.4);
+  return false;
+};
+/** Ordem de passagem no grupo do erro (o vermelho era o 3º). */
+export const WRONG_ORDER: Record<string, string> = {W2: '1', W3: '2', RED: '3'};

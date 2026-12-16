@@ -127,3 +127,39 @@ export const ViewCone: React.FC<{
     </group>
   );
 };
+
+/**
+ * Pisca-alerta: as 4 lanternas piscam em âmbar (~1,4 piscada/s).
+ * Recebe a pose do carro e o quadro atual; `on=false` desliga.
+ */
+const HAZARD_SPOTS: [number, number, number][] = [
+  [0.66, 0.72, 1.86],
+  [-0.66, 0.72, 1.86],
+  [0.64, 0.86, -1.9],
+  [-0.64, 0.86, -1.9],
+];
+export const HazardLights: React.FC<{
+  position: THREE.Vector3;
+  yaw: number;
+  frame: number;
+  fps: number;
+  on?: boolean;
+}> = ({position, yaw, frame, fps, on = true}) => {
+  const core = useMemo(() => new THREE.MeshBasicMaterial({color: COLORS.hazard, transparent: true, depthWrite: false}), []);
+  const glow = useMemo(() => new THREE.MeshBasicMaterial({color: COLORS.hazard, transparent: true, opacity: 0.28, depthWrite: false}), []);
+  const dot = useMemo(() => new THREE.SphereGeometry(0.11, 12, 8), []);
+  const halo = useMemo(() => new THREE.SphereGeometry(0.34, 16, 10), []);
+  if (!on) return null;
+  const phase = ((frame / fps) * 1.4) % 1;
+  if (phase > 0.55) return null; // apagado
+  return (
+    <group position={position} rotation={[0, yaw, 0]}>
+      {HAZARD_SPOTS.map((p, i) => (
+        <group key={i} position={p}>
+          <mesh geometry={dot} material={core} renderOrder={20} />
+          <mesh geometry={halo} material={glow} renderOrder={19} />
+        </group>
+      ))}
+    </group>
+  );
+};

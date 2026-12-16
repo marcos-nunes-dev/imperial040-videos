@@ -8,11 +8,12 @@ import {BrandFooter, Callout, CarTag, SafeAreaGuide, Subtitles} from '../../comp
 import {Scene3D} from '../../components/3d/Scene3D';
 import {HighwayScene, HIGHWAY} from '../../components/3d/Highway';
 import {Car} from '../../components/3d/Car';
-import {RacingLine, ViewCone} from '../../components/3d/Markers';
+import {HazardLights, RacingLine, ViewCone} from '../../components/3d/Markers';
 import {carLocalToWorld, poseAt, simulateLaneDrive, type CarPose} from '../../lib/drive';
 import {buildLine} from '../../lib/track';
 import {cameraAt, projectToScreen} from '../../lib/camera';
-import {CAPTIONS, CARS, F, MAIN, ROAD, SHOTS, variantAt} from './roteiro';
+import {LAYOUT} from '../../brand/theme';
+import {CAPTIONS, CARS, F, hazardOn, MAIN, ROAD, SHOTS, variantAt, WRONG_ORDER} from './roteiro';
 
 // Câmera na janela do motorista, mirando para TRÁS à esquerda:
 // pega a frente de quem vem chegando pela faixa da esquerda e a passagem (não só a lateral).
@@ -56,11 +57,11 @@ export const Regras01Estrada: React.FC<{showSafeArea?: boolean}> = ({showSafeAre
   const step3 = frame >= F('esquerda', 2) && frame < F('Tá');
   const step3Reveal = interpolate(frame, [F('esquerda', 2), F('esquerda', 2) + 20], [0, 1], clamp);
 
-  // Rastros do errado: carro vermelho cortando e quem grava saindo da faixa
+  // Rastros do errado: carro vermelho furando a fila e quem grava saindo da faixa
   const redTrail = useMemo(() => trailFrom(cars.RED, F('emocionado') + 50, F('emocionado') + 210), [cars]);
   const redProg = interpolate(frame, [F('emocionado') + 50, F('emocionado') + 210], [0, 1], clamp);
-  const f1Trail = useMemo(() => trailFrom(cars.F1, F('olho') - 30, F('olho') + 80), [cars]);
-  const f1Prog = interpolate(frame, [F('olho') - 30, F('olho') + 80], [0, 1], clamp);
+  const f1Trail = useMemo(() => trailFrom(cars.F1, F('olho', 2) - 30, F('olho', 2) + 80), [cars]);
+  const f1Prog = interpolate(frame, [F('olho', 2) - 30, F('olho', 2) + 80], [0, 1], clamp);
 
   // Quem está gravando no comboio principal
   const filming = frame < F('assume') ? 'A' : 'B';
@@ -78,12 +79,15 @@ export const Regras01Estrada: React.FC<{showSafeArea?: boolean}> = ({showSafeAre
         <HighwayScene track={ROAD} />
         {step1 ? <RacingLine line={laneRight} from={(sD - 12) / Lr} progress={(sD - 12 + (sA + 25 - sD + 12) * step1Reveal) / Lr} width={2.2} opacity={0.4} /> : null}
         {step3 ? <RacingLine line={laneLeft} from={(sA - 50) / Lr} progress={(sA - 50 + 110 * step3Reveal) / Lr} width={2.2} opacity={0.4} /> : null}
-        {frame >= F('emocionado') + 50 && frame < F('dirige') ? <RacingLine line={redTrail} meaning="wrong" progress={redProg} width={0.5} /> : null}
-        {frame >= F('olho') - 30 && frame < F('Quarto') ? <RacingLine line={f1Trail} meaning="wrong" progress={f1Prog} width={0.5} /> : null}
+        {frame >= F('emocionado') + 50 && frame < F('dirige') ? <RacingLine line={redTrail} meaning="wrong" progress={redProg} width={0.2} /> : null}
+        {frame >= F('olho', 2) - 30 && frame < F('Quarto') ? <RacingLine line={f1Trail} meaning="wrong" progress={f1Prog} width={0.2} /> : null}
         {showCone ? <ViewCone origin={carLocalToWorld(pose('A'), CAM_WINDOW)} dirYaw={pose('A').yaw + CAM_AIM} spreadDeg={CAM_SPREAD} t={coneT} length={22} /> : null}
         {frame >= F('assume') ? <ViewCone origin={carLocalToWorld(pose('B'), CAM_WINDOW)} dirYaw={pose('B').yaw + CAM_AIM} spreadDeg={CAM_SPREAD} t={interpolate(frame, [F('assume'), F('assume') + 15], [0, 1], clamp)} length={22} /> : null}
         {Object.keys(CARS).map((id) => (
           <Car key={id} pose={pose(id)} variant={variantAt(id, t)} />
+        ))}
+        {Object.keys(CARS).map((id) => (
+          <HazardLights key={'hz' + id} position={pose(id).position} yaw={pose(id).yaw} frame={frame} fps={fps} on={hazardOn(id, t)} />
         ))}
       </Scene3D>
       <GrainOverlay />
@@ -100,12 +104,15 @@ export const Regras01Estrada: React.FC<{showSafeArea?: boolean}> = ({showSafeAre
         />
       ))}
       <CarTag anchor={screen('W1', [0, 1.6, 0])} rec at={F('Tá')} until={F('dirige') - 12} />
+      {Object.entries(WRONG_ORDER).map(([id, n]) => (
+        <CarTag key={id} anchor={screen(id, [0, 1.6, 0])} label={n} at={F('Tá')} until={F('dirige') - 12} highlight={id === 'RED' ? 'wrong' : undefined} />
+      ))}
       <CarTag anchor={screen('F1', [0, 1.6, 0])} rec at={F('dirige') - 12} until={F('Quarto')} />
 
       {/* Etiquetas */}
-      <Callout anchor={screen('A', [0, 1.4, 0])} meaning="info" icon="((•))" text="Avisa no rádio" at={F('rádio') - 10} until={F('Terceiro') + 20} dx={-330} dy={-180} />
+      <Callout anchor={screen('A', [0, 1.4, 0])} meaning="info" icon="⚠" text="Pisca e desliga" at={F('alerta') - 6} until={F('Terceiro') + 10} dx={-330} dy={-180} />
       <Callout anchor={screen('B', [0, 1.3, 0])} meaning="right" text="Pela esquerda" at={F('esquerda', 2)} until={F('Tá')} dx={60} dy={-200} />
-      <Callout anchor={screen('RED', [0, 1.3, 0])} meaning="wrong" text="Emocionado" at={F('emocionado')} until={F('dirige') - 12} dx={60} dy={-200} />
+      <Callout anchor={screen('RED', [0, 1.3, 0])} meaning="wrong" text="Furou a fila" at={F('emocionado') + 20} until={F('dirige') - 12} dx={-300} dy={-120} />
       <Callout anchor={screen('F1', [0, 1.3, 0])} meaning="wrong" text="Saiu do traçado" at={F('perder')} until={F('Quarto')} dx={-120} dy={-220} />
       <Callout anchor={screen('A', [0, 1.3, 0])} meaning="right" text="Fim da fila" at={F('fim')} until={F('Manda')} dx={60} dy={-170} />
 
@@ -116,8 +123,8 @@ export const Regras01Estrada: React.FC<{showSafeArea?: boolean}> = ({showSafeAre
       <Stamp text="Só em pista dupla" meaning="neutral" size={60} at={F('Só')} until={F('Segundo') - 3} />
       <StepBadge n={2} label="Quem grava" at={F('Segundo')} until={F('Terceiro') - 3} />
       <StepBadge n={3} label="Passagem" at={F('Terceiro')} until={F('Tá') - 3} />
-      <Stamp text="Não corta!" meaning="wrong" at={F('cortando')} until={F('dirige') - 12} />
-      <Stamp text="Olho na pista!" meaning="wrong" size={80} at={F('olho')} until={F('Quarto') - 3} />
+      <Stamp text="Não fura a fila!" meaning="wrong" size={74} y={LAYOUT.titleY + 30} at={F('corta')} until={F('dirige') - 12} />
+      <Stamp text="Olho na pista!" meaning="wrong" size={80} at={F('olho', 2)} until={F('Quarto') - 3} />
       <StepBadge n={4} label="Troca a fila" at={F('Quarto')} until={F('Manda') - 3} />
       <Stamp text="Respeita a fila" meaning="right" size={76} at={F('Manda')} />
 

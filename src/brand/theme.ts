@@ -16,6 +16,7 @@ export const COLORS = {
   trackEdge: '#BDBDBD', // bordas da pista (cinza-claro)
   right: '#B5E01A', // verde-limão = CERTO
   wrong: '#FF5038', // vermelho = ERRADO
+  hazard: '#FFB020', // âmbar = SÓ o pisca-alerta piscando (sinal real do carro)
   wrongFill: '#3A1410', // preenchimento do carro errado (parece translúcido e esconde linhas de trás)
   text: '#FFFFFF',
   captionBox: 'rgba(0,0,0,0.62)',
