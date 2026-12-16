@@ -1,11 +1,11 @@
 # Prompt para criar um vídeo da série "Regras Imperial 040"
 
 Use este prompt para que **qualquer pessoa** gere um vídeo no mesmo padrão do vídeo 01 aprovado
-(`out/regras-01-estrada.mp4`). Ele funciona só **dentro desta pasta do projeto**, porque o visual
+(`exemplos/regras-01-estrada.mp4`). Ele funciona só **dentro desta pasta do projeto**, porque o visual
 (carro em linhas, rodovia, etiquetas, câmeras, fontes, cores) está no código daqui, não no texto do prompt.
 
 ## Antes de usar (uma vez por computador)
-1. Copie a pasta inteira `Imperial040-Videos` para o computador (a pasta toda, não só o git: o MP4 de referência em `out/` não vai pelo git).
+1. Baixe o projeto do GitHub (`git clone https://github.com/marcos-nunes-dev/imperial040-videos.git`) ou copie a pasta `Imperial040-Videos` inteira.
 2. Instale o **Node.js 22**, o **ffmpeg** (no PATH), o **Google Chrome** com a extensão **Claude in Chrome** e o **Claude Code** (app desktop, aba Code).
 3. Abra a pasta no Claude Code e rode uma vez:
    ```powershell
@@ -75,7 +75,7 @@ Faça um commit no git depois de cada etapa. Explique tudo pra mim em linguagem 
 | Carro, rodovia, linhas, fundo, fontes, cores | código em `src/` (não depende do prompt) |
 | Medidas, câmeras, posições, roteiro-padrão, voz | `SERIE-REGRAS.md` |
 | Regras gerais de estilo e de trabalho | `CLAUDE.md` |
-| Exemplo completo aprovado | `src/videos/regras-01-estrada/` + `out/regras-01-estrada.mp4` |
+| Exemplo completo aprovado | `src/videos/regras-01-estrada/` + `exemplos/regras-01-estrada.mp4` |
 
 O que **muda de um vídeo para outro**, e por isso nunca sai 100% idêntico:
 - **A voz do ElevenLabs** nunca sai igual duas vezes. Cada geração muda um pouco o ritmo, então os tempos dos cortes mudam junto.

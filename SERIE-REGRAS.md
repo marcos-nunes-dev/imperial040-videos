@@ -5,7 +5,7 @@ Todo vídeo novo da série **copia essa pasta** e segue este documento **exatame
 mesmas medidas, mesmas câmeras, mesmos componentes e o mesmo jeito de narrar.
 Só muda o conteúdo da regra.
 
-Arquivo final do 01: `out/regras-01-estrada.mp4` (56,9 s).
+Arquivo final do 01: `exemplos/regras-01-estrada.mp4` (56,9 s) — referência visual oficial.
 
 ---
 
