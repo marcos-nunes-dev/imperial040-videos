@@ -14,6 +14,12 @@ import {buildLine} from '../../lib/track';
 import {cameraAt, projectToScreen} from '../../lib/camera';
 import {CAPTIONS, CARS, F, MAIN, ROAD, SHOTS, variantAt} from './roteiro';
 
+// Câmera na janela do motorista, mirando para TRÁS à esquerda:
+// pega a frente de quem vem chegando pela faixa da esquerda e a passagem (não só a lateral).
+const CAM_WINDOW: [number, number, number] = [0.85, 0.02, -0.15];
+const CAM_AIM = THREE.MathUtils.degToRad(125); // 0 = frente, 90 = esquerda, 180 = trás
+const CAM_SPREAD = 50;
+
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 
 /** Faixa (verde/vermelha) desenhando o caminho real de um carro entre dois tempos. */
@@ -74,8 +80,8 @@ export const Regras01Estrada: React.FC<{showSafeArea?: boolean}> = ({showSafeAre
         {step3 ? <RacingLine line={laneLeft} from={(sA - 50) / Lr} progress={(sA - 50 + 110 * step3Reveal) / Lr} width={2.2} opacity={0.4} /> : null}
         {frame >= F('emocionado') + 50 && frame < F('dirige') ? <RacingLine line={redTrail} meaning="wrong" progress={redProg} width={0.5} /> : null}
         {frame >= F('olho') - 30 && frame < F('Quarto') ? <RacingLine line={f1Trail} meaning="wrong" progress={f1Prog} width={0.5} /> : null}
-        {showCone ? <ViewCone origin={pose('A').position} dirYaw={pose('A').yaw + 1.15} t={coneT} length={18} /> : null}
-        {frame >= F('assume') ? <ViewCone origin={pose('B').position} dirYaw={pose('B').yaw + 1.15} t={interpolate(frame, [F('assume'), F('assume') + 15], [0, 1], clamp)} length={18} /> : null}
+        {showCone ? <ViewCone origin={carLocalToWorld(pose('A'), CAM_WINDOW)} dirYaw={pose('A').yaw + CAM_AIM} spreadDeg={CAM_SPREAD} t={coneT} length={22} /> : null}
+        {frame >= F('assume') ? <ViewCone origin={carLocalToWorld(pose('B'), CAM_WINDOW)} dirYaw={pose('B').yaw + CAM_AIM} spreadDeg={CAM_SPREAD} t={interpolate(frame, [F('assume'), F('assume') + 15], [0, 1], clamp)} length={22} /> : null}
         {Object.keys(CARS).map((id) => (
           <Car key={id} pose={pose(id)} variant={variantAt(id, t)} />
         ))}
