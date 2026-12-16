@@ -1,6 +1,6 @@
 // Regras Imperial 040 · Vídeo 01 · Gravação em estrada — MONTAGEM (o conteúdo está em roteiro.ts)
 import React, {useMemo} from 'react';
-import {AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, Html5Audio, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import * as THREE from 'three';
 import {Background, GrainOverlay} from '../../components/2d/Background';
 import {Stamp, StepBadge, Title} from '../../components/2d/Texts';
@@ -13,7 +13,7 @@ import {carLocalToWorld, poseAt, simulateLaneDrive, type CarPose} from '../../li
 import {buildLine} from '../../lib/track';
 import {cameraAt, projectToScreen} from '../../lib/camera';
 import {LAYOUT} from '../../brand/theme';
-import {CAPTIONS, CARS, F, hazardOn, MAIN, ROAD, SHOTS, variantAt, WRONG_ORDER} from './roteiro';
+import {CAPTIONS, CARS, F, META, hazardOn, MAIN, ROAD, SHOTS, variantAt, WRONG_ORDER} from './roteiro';
 
 // Câmera na janela do motorista, mirando para TRÁS à esquerda:
 // pega a frente de quem vem chegando pela faixa da esquerda e a passagem (não só a lateral).
@@ -74,6 +74,7 @@ export const Regras01Estrada: React.FC<{showSafeArea?: boolean}> = ({showSafeAre
 
   return (
     <AbsoluteFill>
+      <Html5Audio src={staticFile(`videos/${META.slug}/narracao.mp3`)} />
       <Background />
       <Scene3D cam={cam}>
         <HighwayScene track={ROAD} />
@@ -113,7 +114,7 @@ export const Regras01Estrada: React.FC<{showSafeArea?: boolean}> = ({showSafeAre
       <Callout anchor={screen('A', [0, 1.4, 0])} meaning="info" icon="⚠" text="Pisca e desliga" at={F('alerta') - 6} until={F('Terceiro') + 10} dx={-330} dy={-180} />
       <Callout anchor={screen('B', [0, 1.3, 0])} meaning="right" text="Pela esquerda" at={F('esquerda', 2)} until={F('Tá')} dx={60} dy={-200} />
       <Callout anchor={screen('RED', [0, 1.3, 0])} meaning="wrong" text="Furou a fila" at={F('emocionado') + 20} until={F('dirige') - 12} dx={-300} dy={-120} />
-      <Callout anchor={screen('F1', [0, 1.3, 0])} meaning="wrong" text="Saiu do traçado" at={F('perder')} until={F('Quarto')} dx={-120} dy={-220} />
+      <Callout anchor={screen('F1', [0, 1.3, 0])} meaning="wrong" text="Saiu do traçado" at={F('perder')} until={F('Quarto')} dx={-380} dy={-220} />
       <Callout anchor={screen('A', [0, 1.3, 0])} meaning="right" text="Fim da fila" at={F('fim')} until={F('Manda')} dx={60} dy={-170} />
 
       {/* Títulos, passos e carimbos */}
@@ -124,9 +125,9 @@ export const Regras01Estrada: React.FC<{showSafeArea?: boolean}> = ({showSafeAre
       <StepBadge n={2} label="Quem grava" at={F('Segundo')} until={F('Terceiro') - 3} />
       <StepBadge n={3} label="Passagem" at={F('Terceiro')} until={F('Tá') - 3} />
       <Stamp text="Não fura a fila!" meaning="wrong" size={74} y={LAYOUT.titleY + 30} at={F('corta')} until={F('dirige') - 12} />
-      <Stamp text="Olho na pista!" meaning="wrong" size={80} at={F('olho', 2)} until={F('Quarto') - 3} />
+      <Stamp text="Olho na pista!" meaning="wrong" size={74} y={LAYOUT.titleY + 30} at={F('olho', 2)} until={F('Quarto') - 3} />
       <StepBadge n={4} label="Troca a fila" at={F('Quarto')} until={F('Manda') - 3} />
-      <Stamp text="Respeita a fila" meaning="right" size={76} at={F('Manda')} />
+      <Stamp text="Respeita a fila" meaning="right" size={74} y={LAYOUT.titleY + 30} at={F('Manda')} />
 
       <Subtitles captions={CAPTIONS} />
       <BrandFooter />

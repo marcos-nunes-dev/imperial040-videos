@@ -1,7 +1,9 @@
 // ROTEIRO + CENAS — Regras Imperial 040 · Vídeo 01 · Gravação em estrada (Stories)
 // Tudo que acontece na tela está amarrado às palavras da narração (T('palavra')).
-// Quando a narração real chegar (narracao.mp3 + npm run transcrever), basta trocar CAPTIONS.
-import {estimateCaptions, wordFrame} from '../../lib/captions';
+// Áudio: public/videos/regras-01-estrada/narracao.mp3
+import type {Caption} from '@remotion/captions';
+import {wordFrame} from '../../lib/captions';
+import captionsJson from './captions.json';
 import {buildTrack} from '../../lib/track';
 import type {LaneDriveDef, SpeedKey, LaneKey} from '../../lib/drive';
 import type {Shot} from '../../lib/camera';
@@ -21,8 +23,9 @@ export const NARRACAO =
   'Quarto: passou? Volta pra direita na frente, sem frear do nada. Quem gravou vai pro fim da fila e o novo primeiro assume. ' +
   'Manda pra aquele amigo emocionado do comboio.';
 
-// PROVISÓRIO: sem narração gravada → tempos estimados.
-export const CAPTIONS = estimateCaptions(NARRACAO, 400);
+// Narração real (ElevenLabs, voz Elvis) → tempos por palavra do Whisper (npm run transcrever -- regras-01-estrada).
+// O texto acima (NARRACAO) é o que foi enviado para gerar o áudio.
+export const CAPTIONS = captionsJson as Caption[];
 
 /** Segundo em que a palavra é falada. */
 export const T = (word: string, occurrence = 1) => wordFrame(CAPTIONS, word, occurrence) / VIDEO.fps;
@@ -206,7 +209,7 @@ export const SHOTS: Shot[] = [
   {from: F('dirige') - f(0.4), type: 'chase', follow: 'F1', distance: 11, height: 3.4, blend: 1},
   {from: F('olho', 2), type: 'top', follow: 'F1', offset: [1, 2], height: 24},
   {from: F('Quarto'), type: 'chase', followMany: [...MAIN], distance: 120, height: 82, lookAhead: -3, fov: 27, blend: 1},
-  {from: F('Quem', 2), type: 'chase', follow: 'A', distance: 15, height: 6, lookAhead: 3},
+  {from: F('Quem', 3), type: 'chase', follow: 'A', distance: 15, height: 6, lookAhead: 3},
   {from: F('Manda'), type: 'chase', follow: 'A', distance: 15, height: 6, lookAhead: 3, drift: -2.5},
 ];
 
