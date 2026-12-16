@@ -21,14 +21,16 @@ export const Callout: React.FC<{
   until?: number;
   dx?: number;
   dy?: number;
-}> = ({anchor, text, meaning, at, until, dx = 120, dy = -140}) => {
+  /** Ícone no lugar de ✓ / ✕ / → (ex.: '((•))' para rádio). */
+  icon?: string;
+}> = ({anchor, text, meaning, at, until, dx = 120, dy = -140, icon: iconOverride}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   if (frame < at || anchor.visible === false) return null;
   const s = spring({frame: frame - at, fps, config: {damping: 15, stiffness: 160}});
   const out = until === undefined ? 1 : interpolate(frame, [until - 8, until], [1, 0], clamp);
   const color = meaning === 'right' ? COLORS.right : meaning === 'wrong' ? COLORS.wrong : COLORS.text;
-  const icon = meaning === 'right' ? '✓' : meaning === 'wrong' ? '✕' : '→';
+  const icon = iconOverride ?? (meaning === 'right' ? '✓' : meaning === 'wrong' ? '✕' : '→');
   // mantém a etiqueta dentro da área segura
   const lx = Math.min(Math.max(anchor.x + dx, SAFE.left + 10), VIDEO.width - SAFE.right - 360);
   const ly = Math.min(Math.max(anchor.y + dy, SAFE.top + 10), VIDEO.height - SAFE.bottom - 60);
@@ -56,15 +58,16 @@ export const Callout: React.FC<{
       >
         <div
           style={{
-            width: 48,
             height: 48,
             background: color,
             color: COLORS.bg,
             fontFamily: FONTS.caption,
             fontWeight: 700,
-            fontSize: 36,
+            fontSize: icon.length > 1 ? 20 : 36,
             lineHeight: '48px',
             textAlign: 'center',
+            minWidth: 48,
+            padding: icon.length > 1 ? '0 6px' : 0,
           }}
         >
           {icon}
@@ -272,3 +275,85 @@ export const SafeAreaGuide: React.FC = () => (
     <div style={{position: 'absolute', top: 0, bottom: 0, left: 0, width: SAFE.left, background: 'rgba(255,0,255,0.12)'}} />
   </div>
 );
+
+// ───────────── Etiqueta sobre o carro (número da fila + REC) ─────────────
+/**
+ * Plaquinha flutuando sobre um carro: número da posição na fila e, se `rec`,
+ * o selo "● REC" piscando (gravando). O `anchor` vem de projectToScreen.
+ */
+export const CarTag: React.FC<{
+  anchor: {x: number; y: number; visible?: boolean};
+  label?: string;
+  rec?: boolean;
+  at: number;
+  until?: number;
+  highlight?: 'right' | 'wrong';
+}> = ({anchor, label, rec = false, at, until, highlight}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  if (frame < at || anchor.visible === false) return null;
+  if (until !== undefined && frame >= until) return null;
+  const s = spring({frame: frame - at, fps, config: {damping: 14, stiffness: 200}});
+  const border = highlight === 'right' ? COLORS.right : highlight === 'wrong' ? COLORS.wrong : COLORS.text;
+  const blink = Math.floor(frame / 15) % 2 === 0;
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: anchor.x,
+        top: anchor.y,
+        transform: `translate(-50%, -100%) scale(${0.6 + 0.4 * s})`,
+        transformOrigin: 'center bottom',
+        opacity: s,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+      }}
+    >
+      <div style={{display: 'flex', gap: 6, alignItems: 'stretch'}}>
+        {label ? (
+          <div
+            style={{
+              minWidth: 46,
+              height: 46,
+              border: `3px solid ${border}`,
+              background: 'rgba(13,13,13,0.85)',
+              color: border,
+              fontFamily: FONTS.title,
+              fontStyle: 'italic',
+              fontWeight: 900,
+              fontSize: 38,
+              lineHeight: '44px',
+              textAlign: 'center',
+              padding: '0 6px',
+            }}
+          >
+            {label}
+          </div>
+        ) : null}
+        {rec ? (
+          <div
+            style={{
+              height: 46,
+              background: COLORS.text,
+              color: COLORS.bg,
+              fontFamily: FONTS.title,
+              fontStyle: 'italic',
+              fontWeight: 900,
+              fontSize: 32,
+              lineHeight: '48px',
+              padding: '0 10px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+            }}
+          >
+            <span style={{display: 'inline-block', width: 14, height: 14, borderRadius: 7, background: COLORS.bg, opacity: blink ? 1 : 0.25}} />
+            REC
+          </div>
+        ) : null}
+      </div>
+      <div style={{width: 2, height: 26, background: border, opacity: 0.8}} />
+    </div>
+  );
+};

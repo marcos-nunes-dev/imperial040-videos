@@ -86,3 +86,44 @@ export const ForceArrow: React.FC<{
     </group>
   );
 };
+
+/**
+ * Cone de visão da câmera/celular no chão (ex.: carro gravando a faixa da esquerda).
+ * `origin` e `dirYaw` em coordenadas do mundo; `t` 0..1 abre o cone.
+ */
+export const ViewCone: React.FC<{
+  origin: THREE.Vector3;
+  dirYaw: number;
+  spreadDeg?: number;
+  length?: number;
+  t?: number;
+}> = ({origin, dirYaw, spreadDeg = 34, length = 16, t = 1}) => {
+  const e = THREE.MathUtils.clamp(t, 0, 1);
+  const half = THREE.MathUtils.degToRad(spreadDeg / 2);
+  const geo = useMemo(() => {
+    const segs = 16;
+    const pos: number[] = [0, 0, 0];
+    for (let i = 0; i <= segs; i++) {
+      const a = -half + (2 * half * i) / segs;
+      pos.push(Math.sin(a), 0, Math.cos(a));
+    }
+    const idx: number[] = [];
+    for (let i = 1; i <= segs; i++) idx.push(0, i, i + 1);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    return g;
+  }, [half]);
+  const mat = useMemo(() => {
+    const m = new THREE.MeshBasicMaterial({color: COLORS.line, transparent: true, depthWrite: false, side: THREE.DoubleSide});
+    m.fog = true;
+    return m;
+  }, []);
+  mat.opacity = 0.22 * e;
+  const L = Math.max(0.01, length * (1 - Math.pow(1 - e, 3)));
+  return (
+    <group position={[origin.x, 0.05, origin.z]} rotation={[0, dirYaw, 0]}>
+      <mesh geometry={geo} material={mat} scale={[L, 1, L]} renderOrder={5} />
+    </group>
+  );
+};

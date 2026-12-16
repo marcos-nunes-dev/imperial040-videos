@@ -10,6 +10,7 @@ const CameraRig: React.FC<{cam: CamState}> = ({cam}) => {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   useLayoutEffect(() => {
     camera.position.copy(cam.position);
+    camera.up.copy(cam.up ?? new THREE.Vector3(0, 1, 0));
     camera.fov = cam.fov;
     camera.near = cam.near;
     camera.far = 400;
@@ -32,7 +33,11 @@ export const Scene3D: React.FC<{cam: CamState; children: React.ReactNode; fog?: 
     camera={{fov: cam.fov, near: 0.1, far: 400, position: cam.position.toArray()}}
   >
     <CameraRig cam={cam} />
-    {fog ? <fog attach="fog" args={[COLORS.bg, FOG.near, FOG.far]} /> : null}
+    {fog ? (() => {
+      // neblina começa logo depois do assunto (câmeras longe não ficam apagadas)
+      const d = cam.position.distanceTo(cam.target);
+      return <fog attach="fog" args={[COLORS.bg, Math.max(FOG.near, d - 10), Math.max(FOG.far, d + 105)]} />;
+    })() : null}
     {children}
   </ThreeCanvas>
 );

@@ -65,7 +65,8 @@ const Checker: React.FC<{x: number; y: number; size: number; rot: number}> = ({x
   </g>
 );
 
-export const Background: React.FC<{stamps?: boolean}> = ({stamps = true}) => (
+/** `stampText`: frase do carimbo apagado no fundo (troque conforme o tema do vídeo). */
+export const Background: React.FC<{stamps?: boolean; stampText?: string}> = ({stamps = true, stampText = 'IMPERIAL 040 CREW'}) => (
   <AbsoluteFill style={{backgroundColor: COLORS.bg}}>
     <Grunge id="g1" opacity={0.035} freq={0.9} seed={3} />
     <Grunge id="g2" opacity={0.025} freq={0.012} seed={11} />
@@ -75,7 +76,7 @@ export const Background: React.FC<{stamps?: boolean}> = ({stamps = true}) => (
         <RoundStamp x={930} y={1640} r={110} rot={12} top="TÉCNICA" bottom="DE PISTA" center="★" />
         <Checker x={420} y={120} size={22} rot={-4} />
         <text x={300} y={1720} transform="rotate(-3 300 1720)" fill="#fff" fontFamily={FONTS.stamp} fontSize={64} letterSpacing={6}>
-          CURVA PERFEITA
+          {stampText}
         </text>
         <text x={640} y={300} transform="rotate(6 640 300)" fill="#fff" fontFamily={FONTS.title} fontWeight={800} fontStyle="italic" fontSize={120}>
           ≫
