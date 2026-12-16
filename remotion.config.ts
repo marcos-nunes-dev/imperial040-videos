@@ -1,0 +1,12 @@
+import {Config} from '@remotion/cli/config';
+
+// ANGLE dá WebGL acelerado e linhas suaves no Chrome headless (Windows).
+Config.setChromiumOpenGlRenderer('angle');
+Config.setVideoImageFormat('jpeg');
+Config.setJpegQuality(95);
+Config.setCodec('h264');
+Config.setPixelFormat('yuv420p');
+Config.setColorSpace('bt709');
+Config.setCrf(16);
+Config.setConcurrency(4);
+Config.setOverwriteOutput(true);
